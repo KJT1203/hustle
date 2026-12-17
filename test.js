@@ -282,6 +282,16 @@ function selfTest(){ // open with ?test=1 — never touches your real save
   ACT.pickm(EV[0].id,0);ok(!s.inbox.length&&$('#mbox [data-a="ageon"]'),'the popup decides it and shows what happened');ACT.ageon();ok(Math.floor(age())===sx_a+2&&!ageRun&&$('#modal').hidden,'then carries on to the birthday');
   newEvent=()=>s.inbox.push({id:EV[0].id,d:s.day,a:0});s.inbox=[];let sx_p=0;ageUp();while($('#mbox [data-a="pickm"]')&&sx_p<20){sx_p++;ACT.pickm(EV[0].id,0);ACT.ageon()}ok(sx_p===3&&Math.floor(age())===sx_a+3&&!quietEv,'at most three decisions a year');EV[0].c=sx_c;newEvent=sx_ne;
   s.opt.classic=true;render();ok(!document.body.classList.contains('simple')&&tab==='dash'&&$('#dock').innerHTML==='','classic layout still works');s=sx_s0;
+  const jh_s0=s;newGame('Hunter','nerd');s.job=null;ACT.menu('job');ok($('#mbox [data-a="jobs"]'),'find a job sits in the occupation menu');ACT.jobs();const jh_r=[...$('#mbox').querySelectorAll('[data-a="apply"]')];ok(jh_r.length&&jh_r.every(b=>canJob(JM[b.dataset.x])),'it lists jobs you can get');ACT.apply(jh_r[0].dataset.x);ok($('#mbox').innerHTML.includes('data-a="answer"'),'and leads to the interview');closeModal();s=jh_s0;
+  const br_s0=s;newGame('Owner','nerd');s.cash=1e7;ACT.bbuy('truck','1');const br_b=BM.truck,br_o=s.biz.truck;ok(br_o.run&&br_o.run.rep===50&&Math.abs(runMul(br_b,br_o)-1)<1e-9,'a new business starts at fair prices and standard quality');
+  const br_i0=bizInc(br_b,br_o);ACT.brun('truck','px2');ACT.brun('truck','q0');ACT.brun('truck','zz9');ok(br_o.run.px===2&&br_o.run.q===0&&bizInc(br_b,br_o)>br_i0*1.25,'premium prices and cheap quality pay more at first');
+  for(let i=0;i<400;i++)runDay(br_b,br_o);ok(Math.abs(br_o.run.rep-15)<1&&runCl(br_b,br_o)>1.3&&bizInc(br_b,br_o)<br_i0*1.15,'until reputation catches up');
+  const br_i1=bizInc(br_b,br_o),br_c=s.cash;ACT.bup('truck','grill');ok(br_o.run.up.includes('grill')&&s.cash<br_c&&Math.abs(bizInc(br_b,br_o)/br_i1-1.1)<1e-6,'upgrades raise income');ACT.bup('truck','grill');ok(br_o.run.up.length===1,'once each');
+  ACT.bad2('truck');const br_ad=br_o.run.ad;ok(br_ad>s.day&&bizInc(br_b,br_o)>br_i1*1.3,'marketing gives a boost');s.day+=40;ACT.bad2('truck');ok(br_o.run.ad===br_ad,'with a cooldown');
+  ok(BIZ.every(b=>BRUN[b.id]?.q.length===3&&BRUN[b.id].ups.length===3),'every business has its own way to run');
+  for(const b of BIZ){s.biz[b.id]??={n:1,mgr:0,pend:0,spent:0};ok(manageHtml(b.id).includes('data-a="brun"'),'manage '+b.id)}
+  for(const e of EV16){ok(EVM[e.id]&&e.c(s),'event '+e.id);for(let j=0;j<e.ch.length;j++){const a=e.a(s);ok(typeof e.d(s,a)==='string'&&typeof e.ch[j][1](s,a)==='string','event '+e.id+' choice '+j)}}
+  s.biz.cafe={n:2,mgr:0,pend:0,spent:0};ok(runMul(BM.cafe,s.biz.cafe)===1&&runCl(BM.cafe,s.biz.cafe)===1,'older saves run as before');s=br_s0;
   tab='dash';ok(VIEWS.dash().includes('Goals'),'goals on home');goalsModal();
   const sp2=meet('spouse',70),k1=addChild(),k2=addChild(),k3=addChild();k1.b=s.day-40*365;k2.b=s.day-30*365;k3.b=s.day-5*365;k1.rel=90;
   deathModal();ok($('#mbox').innerHTML.includes('Continue as '+k1.n),'death lists the kids');ACT.heir(String(k1.uid));

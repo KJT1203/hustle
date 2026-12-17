@@ -478,3 +478,11 @@ body.simple #coach{left:50%;right:auto;transform:translateX(-50%);width:min(24re
 .backbar{margin-bottom:var(--space-sm)}
 .backbar button{background:transparent;border:0;padding:var(--space-2xs) 0;color:var(--color-accent);font-weight:600}
 @media (max-width:520px){.prof{grid-template-columns:auto minmax(0,1fr)}.bal{grid-column:1/-1;text-align:left;display:flex;gap:var(--space-xs);align-items:baseline}#sstats{gap:var(--space-3xs) var(--space-sm)}#sstats>div{grid-template-columns:4.5rem minmax(0,1fr) 2.25rem}}
+/* running a business */
+.mgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-md);padding:var(--space-sm) 0;border-top:var(--rule-ink);border-bottom:var(--rule);margin-top:var(--space-sm)}
+.mgrid small{display:block;font-size:var(--text-xs);color:var(--color-ink-3)}.mgrid b{font-size:var(--text-lg)}.mgrid b small{display:inline;font-size:var(--text-xs)}
+#mbox h3{font-size:var(--text-md);margin:var(--space-md) 0 var(--space-2xs)}
+#mbox .sm{font-size:var(--text-xs);margin:var(--space-3xs) 0 0}
+#mbox .seg2{display:inline-flex;flex-wrap:wrap}
+.mrow.nob{cursor:default}.mrow.nob:hover{background:transparent}
+.mrow .num small{font-size:var(--text-xs);color:var(--color-ink-3)}

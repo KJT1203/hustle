@@ -438,7 +438,7 @@ const EV=[
  ['Take it to a shelter',()=>'It will find a good home.']]},
 ];
 
-EV.push(...EV2,...EV3,...EV4,...EV5,...EV6,...EV7,...EV8,...EV9,...EV10,...EV11,...EV12,...EV13,...EV14,...EV15);
+EV.push(...EV2,...EV3,...EV4,...EV5,...EV6,...EV7,...EV8,...EV9,...EV10,...EV11,...EV12,...EV13,...EV14,...EV15,...EV16);
 const EVM=EM(EV.map(e=>[e.id,e]));
 
 // ---------- businesses: realistic returns, and profits that ride the economy ----------
@@ -475,7 +475,7 @@ function ecoDay(){
   applyPrices();
 }
 const bizPf=b=>1+b.lev*b.cyc*.25*((s.eco?.g??.2)-.2); // profit factor: demand swing times operating leverage; it can go below zero
-function closeCheck(b,o,p=o.n*b.cl*(s.eco.rec?2.5:1)*(o.mgr?.7:1)/365){ // competition closes locations now and then
+function closeCheck(b,o,p=o.n*b.cl*(s.eco.rec?2.5:1)*(o.mgr?.7:1)*runCl(b,o)/365){ // competition closes locations now and then
   if(!o.n||R()>=p)return;o.spent*=(o.n-1)/o.n;o.n--;log(`One of your ${plural(b.n)} closed. ${s.eco.rec&&R()<.5?'Customers stopped spending.':pick(CLOSE_WHY)}`,'bad')}
 
 // ---------- the bank: savings, an index fund, government bonds and a retirement account ----------
@@ -565,7 +565,7 @@ function peopleDay(){
 }
 const bmul=n=>1.5**MILES.filter(m=>n>=m).length; // each milestone adds half again: bigger chains still pay, with diminishing returns
 const mgrCost=b=>b.cost*2; // hiring and training a manager to run every unit of one business
-const bizInc=(b,o)=>b.inc*o.n*bmul(o.n)*s.legacy*(s.day<s.boost?1.25:1)*bizPf(b)*worldBiz(b)*(o.fr?1.3:1);
+const bizInc=(b,o)=>b.inc*o.n*bmul(o.n)*s.legacy*(s.day<s.boost?1.25:1)*bizPf(b)*worldBiz(b)*(o.fr?1.3:1)*runMul(b,o);
 const grw=b=>b.gr||GROW; // how much each extra unit costs over the last
 const bcost=(b,n,q)=>{const g=grw(b);return b.cost*g**n*(g**q-1)/(g-1)};
 const bmax=(b,n)=>{const g=grw(b);return Math.floor(Math.log(s.cash*(g-1)/(b.cost*g**n)+1)/Math.log(g))};
@@ -699,7 +699,7 @@ function day(live){
   s.re.idx*=Math.exp((s.eco.pi+.012+.06*s.eco.g-2*(mrate()-.06))/365+housingDrift()+.0035*gauss());
   for(const c of s.cars){const k=CM[c.t];c.v=Math.max(k.price*.08,c.v*Math.exp(-k.dep/365+(k.vol?k.vol/19.1*gauss():0)))}
   if(s.day>=s.re.next)relist();
-  for(const b of BIZ){const o=s.biz[b.id];if(!o?.n)continue;closeCheck(b,o);if(o.n&&!o.mgr){const g=bizInc(b,o);if(g<0){s.cash+=g;taxAdd('ord',g)}else o.pend=Math.min(o.pend+g,g*CAP)}} // losses come straight out of cash
+  for(const b of BIZ){const o=s.biz[b.id];if(!o?.n)continue;runDay(b,o);closeCheck(b,o);if(o.n&&!o.mgr){const g=bizInc(b,o);if(g<0){s.cash+=g;taxAdd('ord',g)}else o.pend=Math.min(o.pend+g,g*CAP)}} // losses come straight out of cash
   if(s.cash<0){s.cash*=1+debtAPR()/365;add('hap',-.05)}
   if(s.job){const J=job();s.jobDays++;s.xp[J.fld]=(s.xp[J.fld]||0)+1;
     s.perf=clamp(s.perf+((40+(trait('driven')?8:0)+hours().perf+s.st.sma*.3+(s.st.hap-50)*.2-J.str*2)-s.perf)*(boss()?.bt==='absent'?.012:.02),0,100);
@@ -1130,6 +1130,11 @@ const dur=sec=>sec<3600?`${Math.round(sec/60)} minutes`:sec<172800?`${Math.floor
 const ACT={
   menu:k=>{if(MENUS[k])modal(menuHtml(k))},
   go:x=>{closeModal();ACT.tab(x);dashOk=x==='dash'},
+  jobs:()=>modal(jobsHtml()),
+  bman:id=>{if(s.biz[id]?.n)modal(manageHtml(id),1)},
+  brun:(id,y)=>{const o=s.biz[id],k=y.slice(0,-1),i=+y.slice(-1);if(!o?.n||!['px','q'].includes(k)||!(i>=0&&i<=2))return;runOf(o)[k]=i;ACT.bman(id)},
+  bad2:id=>{const b=BM[id],o=s.biz[id];if(!o?.n)return;const r=runOf(o),c=adCost(b,o);if(s.day<r.adCd||s.cash<c)return;s.cash-=c;r.ad=s.day+30;r.adCd=s.day+90;r.rep=clamp(r.rep+10,0,100);log(`${BRUN[id].ad} for your ${b.n}: ${fmt(c)}.`);ACT.bman(id)},
+  bup:(id,k)=>{const b=BM[id],o=s.biz[id];if(!o?.n)return;const r=runOf(o),U=BRUN[id].ups.find(u=>u[0]===k),c=upCost(b,o);if(!U||r.up.includes(k)||s.cash<c)return;s.cash-=c;o.spent+=c;r.up.push(k);log(`${U[1]} for your ${b.n}. ${U[2]}.`,'good');ACT.bman(id)},
   ageup:()=>ageUp(),
   pickm:(id,c)=>pickAge(id,c),
   ageon:()=>{closeModal();if(ageRun)ageUp(true)},
@@ -1247,7 +1252,7 @@ const ACT={
   gig:()=>{if(gigsLeft()<1)return;const g=gig();s.cash+=g;taxAdd('ord',g);s.gigs=(s.gigs||0)+1;if(s.gd!==s.day){s.gd=s.day;s.gn=0}s.gn++},
   bbuy:(id,x)=>{const b=BM[id],o=s.biz[id]??={n:0,mgr:0,pend:0,spent:0},q=x==='max'?bmax(b,o.n):+x;if(q<1)return;const c=bcost(b,o.n,q);if(c>s.cash)return;
     const first=!o.n;s.cash-=c;o.spent+=c;const before=bmul(o.n);o.n+=q;
-    if(first){mile(`Opened a ${b.n.toLowerCase()}.`);log(`Opened your first ${b.n}`,'good');if(s.fol>100&&R()<.6)chirp(...pick(NPC),`just walked past ${s.handle}'s new ${b.n.toLowerCase()} ${pick(['love to see it','entrepreneur arc','the grind pays'])}`)}
+    if(first){runOf(o);if(!catching&&!wiped)setTimeout(()=>{if(s?.biz[id]?.n&&$('#modal').hidden)modal(manageHtml(id,1),1)});mile(`Opened a ${b.n.toLowerCase()}.`);log(`Opened your first ${b.n}`,'good');if(s.fol>100&&R()<.6)chirp(...pick(NPC),`just walked past ${s.handle}'s new ${b.n.toLowerCase()} ${pick(['love to see it','entrepreneur arc','the grind pays'])}`)}
     if(bmul(o.n)>before){log(`${b.n} milestone: ${o.n} units → income ×${bmul(o.n)}!`,'good');toast(`${b.n} income doubled`)}},
   mgr:id=>{const b=BM[id],o=s.biz[id],c=mgrCost(b);if(!o||o.mgr||s.cash<c)return;s.cash-=c;o.spent+=c;o.mgr=1;s.cash+=o.pend;taxAdd('ord',o.pend);o.pend=0;log(`Hired a manager for your ${b.n}. It runs itself now.`,'good')},
   col:id=>{const o=s.biz[id];s.cash+=o.pend;taxAdd('ord',o.pend);o.pend=0},
@@ -1522,7 +1527,7 @@ function bizRow(b,i,last){
   const g=n?bizInc(b,o):0,nm=MILES.find(m=>m>n),mx=bmax(b,n),q=Math.min(bmode==='max'?mx:+bmode,mx),mc=mgrCost(b),full=n&&!o.mgr&&o.pend>=g*CAP*.999;
   const buy=q>=1?`<button class="pri" data-a="bbuy" data-x="${b.id}" data-y="${q}">Buy ${q} · ${fmt(bcost(b,n,q))}</button>`:`<button disabled>Buy 1 · ${fmt(bcost(b,n,1))}</button>`;
   const val=bizVal(b,o),frOk=n>=25&&o.mgr&&!o.fr;
-  return `<div class="brow"><div><div class="nm">${b.n}${o.fr?' <span class="tag">franchised</span>':''}</div><div class="ms">${nm?`${meter(n/nm*100)}<span>${n} / ${nm} to +50%</span>`:'<span>Every milestone reached</span>'}</div>${n?`<div class="bx mut">Worth about ${fmt(val)} · <button class="link2" data-a="bsell" data-x="${b.id}">Sell</button>${frOk?` · <button class="link2" data-a="bfr" data-x="${b.id}" ${s.cash<frCost(b)?'disabled':''}>Franchise for ${fmt(frCost(b))}</button>`:''}</div>`:''}</div>
+  return `<div class="brow"><div><div class="nm">${b.n}${o.fr?' <span class="tag">franchised</span>':''}</div><div class="ms">${nm?`${meter(n/nm*100)}<span>${n} / ${nm} to +50%</span>`:'<span>Every milestone reached</span>'}</div>${n?`<div class="bx mut">Worth about ${fmt(val)} · <button class="link2" data-a="bman" data-x="${b.id}">Manage</button> · <button class="link2" data-a="bsell" data-x="${b.id}">Sell</button>${frOk?` · <button class="link2" data-a="bfr" data-x="${b.id}" ${s.cash<frCost(b)?'disabled':''}>Franchise for ${fmt(frCost(b))}</button>`:''}</div>`:''}</div>
    <span class="own num">${n}<small class="m"> owned</small></span><span class="inc num ${g?'up':''}">${fmt(g)}<small class="m"> a day</small></span>
    <div class="till">${!n?'<span class="mut">Not open yet</span>':o.mgr?'<span class="mut">Managed, pays itself</span>':`<div class="top2"><span class="${full?'full':'mut'}">${full?'Full':'Filling'}</span><span class="num">${fmt(o.pend)}</span></div>${meter(o.pend/(g*CAP)*100,'warn')}`}</div>
    <div class="acts3">${n&&!o.mgr?`<button data-a="col" data-x="${b.id}" ${o.pend<.01?'disabled':''}>Collect</button><button data-a="mgr" data-x="${b.id}" ${s.cash<mc?'disabled':''}>Manager ${fmt(mc)}</button>`:''}${buy}</div></div>`;

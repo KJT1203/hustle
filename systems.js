@@ -701,6 +701,7 @@ const NEWS=[
  {v:15,t:['Unemployment benefits after a layoff, and Medicare from 65','A portrait for every character, who ages and shows your mood','Three save slots for separate families (? menu)','Gentle mode: illness never kills you (? menu)','Menu badges for court, illness, campaigns and startup offers']},
  {v:16,t:['Enact policies once you hold office','Three new hobbies: photography, gardening and dance','Hire a nanny (Lifestyle)','Spouses grow old too','Grown kids who help support you in old age']},
  {v:17,t:['A simpler layout: your life story in one feed, four stat bars, and five big buttons','The Age button skips to your next birthday, stopping for up to three decisions on the way','Occupation, Assets, Relationships and Activities each open a short list','The old layout is still there: turn on Classic layout in the ? menu']},
+ {v:18,t:['Find a job straight from the Occupation menu: every job you can get, best paid first','Run your business: set prices and quality, watch your reputation, and market it','Three upgrades of its own for each kind of business, from an ice machine to reusable rocket boosters','A decision for each kind of business: health inspectors, coffee critics, launch day and more']},
 ];
 const NEWSV=NEWS.at(-1).v;
 function newsHtml(){const seen=s.seenV||1,L=NEWS.filter(n=>n.v>seen);if(!L.length)return '';s.seenV=NEWSV;
@@ -862,12 +863,12 @@ function policyHtml(){const P=s.pol;if(!P?.cur)return '';
 // ---------- the simple layout: one life feed, four stat bars, and five big buttons (like a phone life sim) ----------
 const simple=()=>!opt('classic');
 const MENUS={
- job:['Occupation',[['work','Job',()=>s.job?`${jobTitle()} · ${fmt(jobPay())} a day`:s.su?`Founder of ${esc(s.su.n)}`:'Out of work · find a job, freelance or start a company'],['school','Education',()=>s.study?`Studying: ${degName(s.study)}`:`${EDU[s.edu].n}${s.degs.length?`, ${s.degs.length} qualification${s.degs.length>1?'s':''}`:''}`],['office','Politics',()=>s.pol?.cur?`${OM[s.pol.cur].n}, approval ${Math.round(s.pol.app)}%`:'Run for office']]],
+ job:['Occupation',[['work','Find a job',()=>{const n=JOBS.filter(j=>!jobMiss(j).length&&s.job!==j.id).length;return n?`${n} job${n>1?'s':''} you could get`:'Nothing you qualify for yet'},'jobs'],['work','Job',()=>s.job?`${jobTitle()} · ${fmt(jobPay())} a day`:s.su?`Founder of ${esc(s.su.n)}`:'Out of work · find a job, freelance or start a company'],['school','Education',()=>s.study?`Studying: ${degName(s.study)}`:`${EDU[s.edu].n}${s.degs.length?`, ${s.degs.length} qualification${s.degs.length>1?'s':''}`:''}`],['office','Politics',()=>s.pol?.cur?`${OM[s.pol.cur].n}, approval ${Math.round(s.pol.app)}%`:'Run for office']]],
  assets:['Assets',[['dash','Overview',()=>`Net worth ${fmt(netWorth())}`],['biz','Businesses',()=>nOwned()?`${nOwned()} kind${nOwned()>1?'s':''} · ${fmt(pendAll())} waiting to collect`:'Open your first business'],['bank','Bank',()=>`Savings and investments ${fmt(finVal())} · credit ${credit()}`],['home','Property',()=>s.props.length?`${s.props.length} propert${s.props.length>1?'ies':'y'} · ${city().n}`:`Renting in ${city().n.toLowerCase()}`],['stock','Stocks',()=>`Hustle 500 ${pct(idxDay())} today`],['crypto','Crypto',()=>`Wallet ${fmt(walletVal())}`],['garage','Cars',()=>s.cars.length?`${s.cars.length} car${s.cars.length>1?'s':''}`:'No car yet'],['shop','Lifestyle and staff',()=>'Nice things, a sports team, and people to help']]],
  rel:['Relationships',[['people','People',()=>{const p=partner();return `${p?`${p.role==='spouse'?'Married to':'Seeing'} ${esc(p.n)}`:'Single'}${kids().length?` · ${kids().length} kid${kids().length>1?'s':''}`:''}`}],['legacy','Family tree',()=>`Generation ${s.gen} of the ${esc(s.surname||'family')}${s.surname?' family':''}`],['hobby','Pets',()=>s.pets.length?s.pets.map(p=>esc(p.n)).join(', '):'Adopt a pet']]],
  act:['Activities',[['life','Activities and travel',()=>'The gym, nights out, dating, vacations'],['health','Doctor',()=>{const c=s.conds.filter(c=>!c.hid);return c.length?c.map(condName).join(', '):'Healthy, as far as anyone knows'}],['hobby','Hobbies',()=>{const h=Object.entries(s.hob).sort((a,b)=>b[1].sk-a[1].sk)[0];return h?`Best at ${HM[h[0]].n.toLowerCase()}, skill ${Math.round(h[1].sk)}`:'Pick something up'}],['chirp','Social media',()=>`${big(s.fol)} followers`],['casino','Casino',()=>'Blackjack, roulette, dice and slots']]],
 };
-function menuHtml(k){const [t,rows]=MENUS[k];return `<h2>${t}</h2><div class="mlist">${rows.map(([x,n,sub])=>`<button class="mrow" data-a="go" data-x="${x}">${ICON[TABS[x][1]]}<span><b>${n}</b><small>${sub()}</small></span>${badge(x)}<span class="chev" aria-hidden="true">›</span></button>`).join('')}</div><button class="link2" data-a="close" style="margin-top:var(--space-sm)">Close</button>`}
+function menuHtml(k){const [t,rows]=MENUS[k];return `<h2>${t}</h2><div class="mlist">${rows.map(([x,n,sub,a])=>`<button class="mrow" data-a="${a||'go'}" data-x="${x}">${ICON[TABS[x][1]]}<span><b>${n}</b><small>${sub()}</small></span>${a?'':badge(x)}<span class="chev" aria-hidden="true">›</span></button>`).join('')}</div><button class="link2" data-a="close" style="margin-top:var(--space-sm)">Close</button>`}
 const menuBadge=k=>MENUS[k][1].some(([x])=>/class="(badge|tag dn|tag gold)"/.test(badge(x)));
 const barCol=v=>v>=60?'var(--color-up)':v>=30?'var(--color-warn)':'var(--color-down)';
 function dockHtml(){const st=[['hap','Happiness'],['hea','Health'],['sma','Smarts'],['loo','Looks']];
@@ -895,4 +896,83 @@ const STOUR=[
  {tab:'feed',t:'How you are doing',x:'Happiness, health, smarts and looks. Green is good, red needs attention.',hi:['#sstats']},
  {tab:'feed',t:'Age up',x:'The big button skips ahead to your next birthday. It stops early when something comes up that needs a decision.',hi:['#sbar .age']},
  {tab:'feed',t:'Everything else',x:'Occupation is your job, school and politics. Assets is your money: businesses, the bank, property, stocks and cars. Relationships and Activities hold the rest. Each opens a short list.',hi:['#sbar']},
+];
+
+// ---------- job hunting from the Occupation menu ----------
+function jobsHtml(){const L=JOBS.filter(j=>!jobMiss(j).length&&s.job!==j.id).sort((a,b)=>b.pay-a.pay),more=JOBS.filter(j=>jobMiss(j).length&&s.job!==j.id).length,
+  block=s.su?'You run a startup full time. Shut it down or sell it before taking a job.':s.pol?.cur&&!OM[s.pol.cur].part?`You're the ${OM[s.pol.cur].n.toLowerCase()}. That is a full-time job.`:'';
+  return `<p class="kicker">Occupation</p><h2>Find a job</h2><p class="mut">${block||(job()?`You work as ${art(jobTitle().toLowerCase())} for ${fmt(jobPay())} a day. Taking a new job means leaving this one.`:'Pick a job and go to the interview. Better schooling and experience open up more of the list.')}</p>
+  <div class="mlist">${L.map(j=>{const w=Math.max(0,(s.cd['job_'+j.id]||0)-s.day);return `<button class="mrow" data-a="apply" data-x="${j.id}" ${w||block?'disabled':''}>${ICON.work}<span><b>${j.n}</b><small>${FIELD[j.fld]} · stress ${j.str} of 5${w?` · reapply in ${w} days`:''}</small></span><span class="num">${fmt(j.pay)}<small> a day</small></span><span class="chev" aria-hidden="true">›</span></button>`}).join('')||'<p class="mut" style="padding:var(--space-sm) 0">Nothing you qualify for right now. School opens more doors.</p>'}</div>
+  <div class="row" style="margin-top:var(--space-sm)">${more?`<button class="link2" data-a="go" data-x="work">See ${more} more job${more>1?'s':''} and what they need</button>`:''}<button class="link2" data-a="go" data-x="school">Go back to school</button><button class="link2" data-a="close">Close</button></div>`}
+
+// ---------- running a business: each kind has its own quality levels, marketing, upgrades and decisions ----------
+// q: quality labels, cheapest first. ad: the marketing push. ups: [id, name, what it does, effect]; inc adds to income, rep to reputation, cl cuts closures.
+const BRUN={
+ lemon:{q:['Powdered mix','Fresh lemons','Organic, hand-squeezed'],ad:'Hand out flyers',ups:[['ice','Ice machine','Colder drinks: +10% income',{inc:.1}],['sign','Umbrellas and a big sign','Easy to spot: +10 reputation',{rep:10}],['perm','Park permits','No more being moved on: 30% fewer closures',{cl:.3}]]},
+ truck:{q:['Frozen patties','Fresh from the market','Chef specials'],ad:'Park at a food festival',ups:[['grill','A second grill','Shorter lines: +10% income',{inc:.1}],['order','Order-ahead app','Regulars love it: +10 reputation',{rep:10}],['kit','Shared kitchen lease','Steady supplies: 30% fewer closures',{cl:.3}]]},
+ cafe:{q:['Instant coffee','House blend','Single origin'],ad:'Host a latte art contest',ups:[['esp','Twin-boiler espresso machine','Faster service: +10% income',{inc:.1}],['cozy','Cozy redesign','People stay and come back: +10 reputation',{rep:10}],['loyal','Loyalty cards','Regulars stick around: 30% fewer closures',{cl:.3}]]},
+ wash:{q:['Hose and a bucket','Foam brushes','Hand detailing'],ad:'Free wash Saturday',ups:[['tun','Touchless tunnel','More cars an hour: +10% income',{inc:.1}],['eco','Water recycling','Good press: +10 reputation',{rep:10}],['sub','Monthly memberships','Steady money: 30% fewer closures',{cl:.3}]]},
+ gym:{q:['Bare basics','Classes and showers','Spa and sauna'],ad:'New Year promotion',ups:[['h24','24-hour access','Night owls sign up: +10% income',{inc:.1}],['star','Celebrity trainer','Everyone wants in: +10 reputation',{rep:10}],['ann','Annual contracts','Members stay: 30% fewer closures',{cl:.3}]]},
+ app:{q:['Ship fast, fix later','Tested releases','Award-winning polish'],ad:'Influencer campaign',ups:[['subs','Subscriptions','Recurring revenue: +10% income',{inc:.1}],['help','Customer support team','Better reviews: +10 reputation',{rep:10}],['srv','Your own servers','No outages: 30% fewer closures',{cl:.3}]]},
+ hotel:{q:['Two stars','Four stars','Five-star service'],ad:'Travel magazine feature',ups:[['roof','Rooftop bar','Guests spend more: +10% income',{inc:.1}],['chef','Star chef restaurant','Talk of the town: +10 reputation',{rep:10}],['corp','Corporate contracts','Booked midweek: 30% fewer closures',{cl:.3}]]},
+ bank:{q:['Bare-bones accounts','Full service','Private wealth desk'],ad:'Sponsor a golf open',ups:[['mob','Mobile banking app','More customers: +10% income',{inc:.1}],['conc','Concierge for clients','The rich talk: +10 reputation',{rep:10}],['comp','Compliance department','Regulators back off: 30% fewer closures',{cl:.3}]]},
+ rocket:{q:['Reuse everything','Standard checks','Triple redundancy'],ad:'Livestream a launch',ups:[['boost','Reusable boosters','Cheaper launches: +10% income',{inc:.1}],['astro','Astronaut program','The world watches: +10 reputation',{rep:10}],['sat','Satellite contracts','Booked for years: 30% fewer closures',{cl:.3}]]},
+};
+// pricing: income multiplier and where reputation heads; quality: margin multiplier and reputation
+const BPX=[['Cheap',.85,15],['Fair',1,0],['Premium',1.2,-15]],BQ=[[1.08,-20],[1,0],[.9,20]];
+const runOf=o=>o.run??={px:1,q:1,rep:50,up:[],ad:0,adCd:0};
+const upFx=(b,o,k)=>(o.run?.up||[]).reduce((t,u)=>t+(BRUN[b.id].ups.find(x=>x[0]===u)?.[3][k]||0),0);
+const repTgt=(b,o)=>{const r=runOf(o);return clamp(50+BPX[r.px][2]+BQ[r.q][1]+upFx(b,o,'rep'),0,100)};
+const repMul=o=>.8+(o.run?.rep??50)/250;
+function runMul(b,o){const r=o.run;if(!r)return 1;return BPX[r.px][1]*BQ[r.q][0]*repMul(o)*(1+upFx(b,o,'inc'))*(s.day<r.ad?1.25:1)}
+const runCl=(b,o)=>o.run?(1.5-o.run.rep/100)*(1-upFx(b,o,'cl')):1;
+function runDay(b,o){if(!o.run)return;const r=o.run;r.rep=clamp(r.rep+(repTgt(b,o)-r.rep)*.02,0,100)}
+const baseInc=(b,o)=>{const r=o.run;return r?bizInc(b,o)/runMul(b,o):bizInc(b,o)};
+const upCost=(b,o)=>Math.round(Math.max(b.cost*.25,Math.max(0,baseInc(b,o))*120));
+const adCost=(b,o)=>Math.round(Math.max(b.cost*.02,Math.max(0,baseInc(b,o))*15));
+const repWord=v=>v>=80?'Loved':v>=60?'Well liked':v>=40?'Average':v>=20?'Poor':'Terrible';
+function manageHtml(id,intro){const b=BM[id],o=s.biz[id];if(!o?.n)return '';const R0=BRUN[id],r=runOf(o),tg=repTgt(b,o),uc=upCost(b,o),ac=adCost(b,o),adw=Math.max(0,r.adCd-s.day);
+  const seg=(k,labels)=>`<div class="seg2">${labels.map((l,i)=>`<button class="${r[k]===i?'on':''}" data-a="brun" data-x="${id}" data-y="${k}${i}">${l}</button>`).join('')}</div>`;
+  return `<p class="kicker">${intro?'You opened a business':'Run your business'}</p><h2>${b.n}${o.n>1?` <span class="mut">× ${o.n}</span>`:''}</h2>
+  ${intro?`<p>Every kind of business runs a little differently. Set your prices and quality here, and come back from the Businesses screen with the Manage button. You can buy more locations there too.</p>`:''}
+  <div class="mgrid"><div><small>Income</small><b class="num ${bizInc(b,o)<0?'dn':'up'}">${fmt(bizInc(b,o))}<small> a day</small></b></div><div><small>Reputation</small><b>${repWord(r.rep)} <span class="mut num">${Math.round(r.rep)}</span></b>${meter(r.rep,r.rep<30?'low':'')}<small class="mut">${Math.abs(tg-r.rep)<1?'Holding steady':tg>r.rep?`Rising toward ${Math.round(tg)}`:`Falling toward ${Math.round(tg)}`}</small></div></div>
+  <h3>Prices</h3>${seg('px',BPX.map(p=>p[0]))}<p class="mut sm">${['Cheap prices bring crowds and goodwill but thin margins: income ×0.85, reputation up.','Fair prices: no effect either way.','Premium prices earn 20% more per sale, but customers grumble: reputation down.'][r.px]}</p>
+  <h3>Quality</h3>${seg('q',R0.q)}<p class="mut sm">${['Cutting corners saves 8% on costs, and customers notice: reputation falls.','The standard way: no effect either way.','The best costs 10% of your margin, and customers love it: reputation rises.'][r.q]}</p>
+  <p class="mut sm">Reputation changes income by up to 20% either way and makes closures more or less likely. It moves slowly toward where your choices point.</p>
+  <h3>Marketing</h3><div class="row"><button data-a="bad2" data-x="${id}" ${adw||s.cash<ac?'disabled':''}>${R0.ad} · ${fmt(ac)}${adw?` · again in ${adw}d`:''}</button></div><p class="mut sm">${s.day<r.ad?`Running now: +25% income for ${r.ad-s.day} more days.`:'+25% income for 30 days and a jump in reputation.'}</p>
+  <h3>Upgrades</h3><div class="mlist">${R0.ups.map(([k,n,d])=>{const have=r.up.includes(k);return `<div class="mrow nob"><span></span><span><b>${n}</b><small>${d}</small></span>${have?'<span class="tag up">Done</span>':`<button class="${s.cash>=uc?'pri':''}" data-a="bup" data-x="${id}" data-y="${k}" ${s.cash<uc?'disabled':''}>${fmt(uc)}</button>`}<span></span></div>`}).join('')}</div>
+  <div class="row" style="margin-top:var(--space-sm)"><button class="pri" data-a="close">Done</button></div>`}
+// one decision for each kind of business, sized to what it earns
+const bizA=id=>s=>Math.round(Math.max(BM[id].cost*.05,s.biz[id]?.n?Math.max(0,bizInc(BM[id],s.biz[id]))*20:0));
+const repAdd=(id,v)=>{const o=s.biz[id];if(o?.n){const r=runOf(o);r.rep=clamp(r.rep+v,0,100)}};
+const ownsB=id=>s=>s.biz[id]?.n>0;
+const boostB=id=>{const o=s.biz[id];if(o?.n){const r=runOf(o);r.ad=Math.max(r.ad,s.day+30)}};
+const EV16=[
+{id:'b_lemon',w:s=>ownsB('lemon')(s)?.5:0,c:ownsB('lemon'),a:bizA('lemon'),t:'Lemon shortage',d:(s,a)=>`A bad harvest has doubled the price of lemons. Keeping the recipe honest will cost about <b>${fmt(a)}</b>.`,def:1,ch:[
+ ['Pay up',(s,a)=>{s.cash-=a;repAdd('lemon',5);return 'Same lemonade as always. Customers notice you didn\'t cut corners.'}],
+ ['Water it down',()=>{repAdd('lemon',-15);return 'Nobody says anything, but the line is shorter.'}]]},
+{id:'b_truck',w:s=>ownsB('truck')(s)?.5:0,c:ownsB('truck'),a:bizA('truck'),t:'Health inspector',d:(s,a)=>`An inspector is doing the rounds. A full deep clean of your trucks costs <b>${fmt(a)}</b>.`,def:0,ch:[
+ ['Deep clean everything',(s,a)=>{s.cash-=a;repAdd('truck',5);return 'Spotless. You pass with a perfect score.'}],
+ ['Wing it',(s,a)=>{if(R()<.5){s.cash-=a*2;repAdd('truck',-20);return `You failed. The fine is ${fmt(a*2)}, and it\'s on the local news.`}return 'The inspector only checks the fridge. You pass.'}]]},
+{id:'b_cafe',w:s=>ownsB('cafe')(s)?.5:0,c:ownsB('cafe'),a:bizA('cafe'),t:'A coffee critic',d:(s,a)=>`A well-known coffee critic is in town. Laying on a private tasting costs <b>${fmt(a)}</b>.`,def:1,ch:[
+ ['Host the tasting',(s,a)=>{s.cash-=a;const q=s.biz.cafe?.run?.q??1;repAdd('cafe',q===2?25:q===1?10:-5);return q===2?'A glowing review. "The best cup in the city."':q===1?'A fair review: "solid, if safe".':'"Tastes like it came from a jar." It did.'}],
+ ['Let them come like anyone else',()=>{repAdd('cafe',R()<.5?5:-5);return 'They come in, order, and leave without a word.'}]]},
+{id:'b_wash',w:s=>ownsB('wash')(s)?.5:0,c:ownsB('wash'),a:bizA('wash'),t:'Drought rules',d:(s,a)=>`The city limits water use during a drought. Trucking in recycled water costs <b>${fmt(a)}</b>.`,def:1,ch:[
+ ['Truck it in',(s,a)=>{s.cash-=a;repAdd('wash',5);return 'You stay open while the competition closes.'}],
+ ['Close until the rain',()=>{if(s.biz.wash)s.biz.wash.pend=0;repAdd('wash',-10);return 'Three quiet weeks. Your regulars find somewhere else.'}]]},
+{id:'b_gym',w:s=>ownsB('gym')(s)?.5:0,c:ownsB('gym'),a:bizA('gym'),t:'The January rush',d:(s,a)=>`New Year's resolutions have packed your gyms. Extra trainers for the month cost <b>${fmt(a)}</b>.`,def:1,ch:[
+ ['Hire extra trainers',(s,a)=>{s.cash-=a;boostB('gym');return 'Everyone gets looked after. +25% income for a month.'}],
+ ['Let them queue',()=>{repAdd('gym',-10);return 'Lines for every machine. Half the new members quit by February.'}]]},
+{id:'b_app',w:s=>ownsB('app')(s)?.5:0,c:ownsB('app'),a:bizA('app'),t:'Featured on the app store',d:(s,a)=>`One of your apps is about to be featured. Scaling the servers in time costs <b>${fmt(a)}</b>.`,def:0,ch:[
+ ['Scale up',(s,a)=>{s.cash-=a;boostB('app');repAdd('app',10);return 'A million downloads, no downtime. +25% income for a month.'}],
+ ['Ride it out',()=>{if(R()<.6){repAdd('app',-20);return 'The servers melt. One-star reviews pour in.'}repAdd('app',5);return 'The servers hold, just.'}]]},
+{id:'b_hotel',w:s=>ownsB('hotel')(s)?.5:0,c:ownsB('hotel'),a:bizA('hotel'),t:'A celebrity booking',d:(s,a)=>`A film star wants your best suite for a week. Doing it properly costs <b>${fmt(a)}</b>.`,def:1,ch:[
+ ['Roll out the red carpet',(s,a)=>{s.cash-=a;repAdd('hotel',15);s.fol+=Math.round(200+s.fol*.01);return 'Photos of your rooftop are everywhere.'}],
+ ['Treat them like any guest',()=>{repAdd('hotel',R()<.5?-5:3);return 'They stay quietly and leave a polite note.'}]]},
+{id:'b_bank',w:s=>ownsB('bank')(s)?.5:0,c:ownsB('bank'),a:bizA('bank'),t:'Regulator audit',d:(s,a)=>`Regulators are auditing your bank. Top lawyers and consultants cost <b>${fmt(a)}</b>.`,def:0,ch:[
+ ['Lawyer up',(s,a)=>{s.cash-=a;return 'The audit finds nothing worth a headline.'}],
+ ['Open the books and hope',(s,a)=>{if(R()<.4){s.cash-=a*3;repAdd('bank',-20);return `They find sloppy paperwork. The fine is ${fmt(a*3)}.`}repAdd('bank',5);return 'Clean bill of health.'}]]},
+{id:'b_rocket',w:s=>ownsB('rocket')(s)?.5:0,c:ownsB('rocket'),a:bizA('rocket'),t:'Launch day',d:(s,a)=>`Storms are building near the launch pad. Scrubbing the launch costs <b>${fmt(a)}</b> in delays.`,def:0,ch:[
+ ['Scrub it',(s,a)=>{s.cash-=a;return 'You launch a week later under clear skies. Flawless.'}],
+ ['Go anyway',(s,a)=>{const q=s.biz.rocket?.run?.q??1;if(R()<[.5,.3,.1][q]){s.cash-=a*4;repAdd('rocket',-30);return `The rocket breaks up on the way up. Losses of ${fmt(a*4)}.`}repAdd('rocket',15);boostB('rocket');return 'A perfect launch through the clouds. The footage goes viral.'}]]},
 ];
